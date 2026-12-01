@@ -12,11 +12,11 @@
 
 主要工作目录是 `Mihomo内核系/Clash Party/`、`Mihomo内核系/FlClash/` 和 `SubStore/`；`tools/` 中的相关验证工具与依赖也要保留。其他客户端、规则生成管线和上游文档保留供后续合并，按需查看，无需为了个人 JS 修改同步全部产物。
 
-## 订阅与 JMS
+## 订阅与 AI专属
 
-1. 在自己的 SubStore 中管理机场和 JMS Sources，加入同一个 Collection，输出 Mihomo 订阅。
-2. JMS 来源的节点名保留独立 `JMS` 标识，例如 `JMS Tokyo 01`；`JMSProxy` 不算独立标识。
-3. 三份 JS 可自动生成 `AI专属`；需要显式节点池时，可导入 [公开模板](SubStore/templates/scki-jms-ai-mihomo.json) 并绑定 Collection。完整行为约定见 [AGENTS.md](AGENTS.md)。
+1. 在自己的 SubStore 中管理机场和专属节点 Sources，加入同一个 Collection，输出 Mihomo 订阅。
+2. 在客户端实际下载的最终模板或文件中提供名为 `AI专属` 的组，明确列出最终节点名；不要求 `JMS` 或其他命名前缀。
+3. 三份 JS 只读取这个显式池，生成自动组和 `AI专属(手动)`；缺失、空组或无效组不生成专属组。Cloudflare-native 版可修改 [公开模板](SubStore/templates/scki-jms-ai-mihomo.json) 中的示例名单并绑定 Collection。完整行为约定见 [AGENTS.md](AGENTS.md)。
 4. 客户端导入私有组合订阅，再加载个人 Fork 的 JS。Cloudflare 兼容版下载链接使用 public download token，管理 token 仅用于管理 API。
 
 部署和导入步骤见 [SubStore README](SubStore/README.md)；脚本执行顺序见 [scripts README](SubStore/scripts/README.md)。仓库模板及示例保持脱敏，真实 URL、节点参数和 token 不提交到 Git，也不发布到 jsDelivr。
@@ -96,6 +96,6 @@ https://cdn.jsdelivr.net/gh/ZhuoHanWang/Smart-Config-Kit@<VERSION>/Mihomo%E5%86%
 https://cdn.jsdelivr.net/gh/ZhuoHanWang/Smart-Config-Kit@<VERSION>/Mihomo%E5%86%85%E6%A0%B8%E7%B3%BB/Clash%20Party/ClashParty%28mihomo%29.js
 ```
 
-`<VERSION>` 是占位符，分别替换为相应脚本中的版本号；先确认该 tag 已推送，再验证地址返回纯 JavaScript。此次合并生成的脚本尚未发布，不提供可直接导入的版本链接。
+`<VERSION>` 是占位符，分别替换为相应脚本中的版本号；先确认该 tag 已推送，再验证地址返回纯 JavaScript。标签尚不存在时，先发布对应标签，再提供导入链接。
 
-发布时将个人 JS、`Mihomo内核系/Clash Party/rulesets/active.json` 和对应快照目录一起提交、推送；只上传 JS 会导致新的规则 URL 返回 404。后续升级保留旧快照，以便旧客户端继续使用；无需自行编译作者已经生成的规则。更换私有 JMS 节点不需要重新发布 JS。
+发布时将个人 JS、`Mihomo内核系/Clash Party/rulesets/active.json` 和对应快照目录一起提交、推送；只上传 JS 会导致新的规则 URL 返回 404。后续升级保留旧快照，以便旧客户端继续使用；无需自行编译作者已经生成的规则。更换私有专属节点时，只需更新 SubStore 节点和 `AI专属` 名单，不需要重新发布 JS。

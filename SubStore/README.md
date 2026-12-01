@@ -104,6 +104,25 @@ https://raw.githubusercontent.com/IvanSolis1989/Smart-Config-Kit/main/SubStore/s
 3. Clash Party：导入组合订阅后，使用对应 Smart / Normal 覆写脚本。
 4. 刷新订阅并查看节点：每个机场都应能通过前缀追溯来源，区域组应同时看到各机场符合地区条件的节点。
 
+### AI专属：在最终输出中明确提供节点名单
+
+Clash Party / FlClash 覆写只读取最终订阅中名为 `AI专属` 的组，不再根据 `JMS` 等节点名称猜测成员。SubStore 输出的 `proxies` 保存节点本身，`proxy-groups` 保存成员名单；名单必须使用经过重命名、去重后的最终节点名：
+
+```yaml
+proxy-groups:
+  - name: AI专属
+    type: select
+    proxies:
+      - AI Node 01
+      - AI Node 02
+```
+
+Clash Party Smart 将这份名单生成 `smart` 类型的 `AI专属` 与 `select` 类型的 `AI专属(手动)`。Clash Party Normal / FlClash 的自动组使用 `url-test`。两组共用成员；有效专属节点不再进入普通区域/家宽池，业务组可以选择两个专属组。组缺失、为空、重复或无有效成员时，不生成专属组，普通订阅照常分类。
+
+代理组应配置在**客户端实际下载的最终模板或文件**中。把 `proxy-groups` 追加到单条本地来源内容，不保证它会保留到输出；组合订阅也不能假定继承来源的代理组。原版 Sub-Store 的 [Clash 预处理器](https://github.com/sub-store-org/Sub-Store/blob/master/backend/src/core/proxy-utils/preprocessors/index.js) 会提取节点，Cloudflare-native 版的 [输出实现](https://github.com/realchendahuang/sub-store-cloudflare/blob/main/cloudflare/src/lib/subscription.ts) 则按独立模板生成代理组。
+
+Cloudflare-native 版可使用 [`scki-jms-ai-mihomo.json`](templates/scki-jms-ai-mihomo.json)：保留模板 ID 供已有引用使用，内容已改为显式节点池。将示例 `AI Node 01` / `AI Node 02` 换成私有的实际成员名单，再绑定客户端使用的 Collection。新增或重命名节点后，同时更新名单，并预览最终 YAML 确认 `AI专属.proxies` 的成员完整。原版或其他 Worker 适配应通过其最终文件/模板入口设置该组。
+
 ## 方式二：自托管 Sub-Store（Docker）
 
 需要自托管时，按 [官方 Docker 说明](https://hub.docker.com/r/xream/sub-store) 在可信设备部署，默认仅监听本机。

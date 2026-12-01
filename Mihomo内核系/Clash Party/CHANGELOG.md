@@ -15,6 +15,11 @@
 [![文档中心](../../docs/assets/readme/nav-docs.svg)](../../docs/README.md) [返回 README](../../README.md) · [仓库文档中心](../../docs/README.md)
 
 
+## v6.0.21-dns.28 / v6.0.21-normal.28 (2026-12-01)
+
+- AI 专属池只读取最终订阅中名为 `AI专属` 的显式组，移除按节点名 `JMS` 自动收集的回退；缺失、空组或无效组不生成专属组。
+- 同一成员池生成自动组和 `AI专属(手动)`；Smart 使用 Smart + LightGBM，Normal 使用 `url-test`，手动组均为 `select`。SubStore 模板改为显式名单，任意名称及 Hysteria2 节点均可入池。
+
 ## v6.0.21-dns.27 / v6.0.21-normal.27 (2026-11-06)
 
 - 合并上游 `v6.0.21` 规则与运行时更新，恢复个人规则快照引用；保留俄罗斯区域、AI 排除与专属节点池、Gemini / Anthropic 业务组和默认项。

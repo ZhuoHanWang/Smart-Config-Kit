@@ -1,8 +1,8 @@
 // FlClash 覆写脚本 — 标准 Mihomo 内核动态分流版
-// 版本：v6.0.21-flclash.27 (2026-11-06)
+// 版本：v6.0.21-flclash.29 (2026-12-01)
 // 架构：24 url-test 区域组 + 2 AI 排除组 + 35 业务策略组 + 可选 AI专属组 + 149 fused providers；另含 Gemini overlay
 // 规则源：rulesets/source/routing-graph.js v6.0.21（区域组为 url-test；Smart 版使用 Smart + LightGBM）
-// 变体：保留个人 Gemini/AI 业务组；AI专属池优先读取订阅组，缺少时按 JMS 名称生成
+// 变体：保留个人 Gemini/AI 业务组；AI专属池仅读取订阅中的同名显式组
 // 适用：FlClash >= v0.8.85（覆盖脚本功能自该版本引入）；其他使用标准 Mihomo 内核的客户端
 // 变更历史：见 `Mihomo内核系/FlClash/CHANGELOG.md`
 //
@@ -39,7 +39,7 @@
 //  版本常量
 // ================================================================
 
-const VERSION = 'v6.0.21-flclash.28'
+const VERSION = 'v6.0.21-flclash.29'
 
 // 受信任的本地订阅适配模式：off | policy | adaptive | hosts-only。
 // 不从机场订阅读取；默认 adaptive 不变；hosts-only 仅显式导入活动节点精确 IP hosts。
@@ -635,18 +635,14 @@ function applyAnthropicOverlay(config) {
 // ================================================================
 
 const SUBSCRIPTION_AI_GROUP_NAME = 'AI专属'
-const SUBSCRIPTION_AI_MANUAL_GROUP_NAME = 'AI专属（手动）'
+const SUBSCRIPTION_AI_MANUAL_GROUP_NAME = 'AI专属(手动)'
 
-// Prefer an explicit Sub-Store pool; otherwise collect delimited JMS names after node preflight.
+// Read only the explicit Sub-Store AI pool after node preflight; names never imply membership.
 function collectSubscriptionAiGroup(config) {
   var proxies = Array.isArray(config.proxies) ? config.proxies : []
   var proxyNames = new Set(proxies.filter(function(p) { return SckiSubscriptionNodeFilter.isSelectableProxy(p) }).map(function(p) { return p.name }))
   var groups = Array.isArray(config['proxy-groups']) ? config['proxy-groups'] : []
   var matches = groups.filter(function(g) { return g && g.name === SUBSCRIPTION_AI_GROUP_NAME })
-  if (matches.length === 0) {
-    var jmsNames = Array.from(proxyNames).filter(function(name) { return /(^|[^a-z0-9])JMS([^a-z0-9]|$)/i.test(name) })
-    return jmsNames.length ? { name: SUBSCRIPTION_AI_GROUP_NAME, type: 'url-test', proxies: jmsNames } : null
-  }
   if (matches.length !== 1) return null
   var source = matches[0]
   if (['select', 'smart', 'url-test', 'fallback'].indexOf(source.type) === -1 || !Array.isArray(source.proxies)) return null

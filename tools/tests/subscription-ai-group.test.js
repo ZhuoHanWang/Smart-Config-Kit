@@ -13,7 +13,7 @@ const TARGETS = [
   { file: 'Mihomo内核系/FlClash/FlClash(mihomo).js', regionType: 'url-test' },
 ];
 const BUSINESS_DEFAULTS = [
-  ['🤖 AI 服务', 'AI专属'], ['🧠 Anthropic 服务', 'AI专属（手动）'], ['✨ Gemini 服务', 'AI专属'],
+  ['🤖 AI 服务', 'AI专属'], ['🧠 Anthropic 服务', 'AI专属(手动)'], ['✨ Gemini 服务', 'AI专属'],
   ['💰 加密货币', '🇭🇰 香港节点'], ['🏦 金融支付', 'DIRECT'],
   ['💬 即时通讯', '🇭🇰 香港节点'], ['📱 社交媒体', '🇯🇵 日韩节点'],
   ['🧑‍💼 会议协作', 'DIRECT'], ['📺 国内流媒体', 'DIRECT'],
@@ -70,13 +70,13 @@ function proxy(name, privateNode = false) {
       cipher: 'aes-128-gcm', password: 'fixture-only' };
 }
 
-function fixture(aiNames = []) {
+function fixture(aiNames) {
   const proxies = [
     proxy('HK 01 Node'), proxy('TW 01 Node'), proxy('SG 01 Node'),
     proxy('JP 01 Node'), proxy('US 01 Node'), proxy('DE Frankfurt Node'),
     proxy('JMS US 01', true), proxy('JMS Home 02', true),
   ];
-  const groups = aiNames.length ? [{ name: 'AI专属', type: 'url-test', proxies: aiNames.slice() }] : [];
+  const groups = Array.isArray(aiNames) ? [{ name: 'AI专属', type: 'select', proxies: aiNames.slice() }] : [];
   return { proxies, 'proxy-groups': groups, rules: ['MATCH,DIRECT'], 'rule-providers': {} };
 }
 
@@ -115,20 +115,20 @@ for (const target of TARGETS) {
           assert.ok(!group.proxies.includes('JMS US 01'), `${group.name}: JMS node leaked into a region group`);
           assert.ok(!group.proxies.includes('JMS Home 02'), `${group.name}: JMS node leaked into a region group`);
         }
-        if (group.type === 'select' && group.name !== 'AI专属（手动）') assert.ok(group.proxies.includes('AI专属'), `${group.name}: AI group missing`);
+        if (group.type === 'select' && group.name !== 'AI专属(手动)') assert.ok(group.proxies.includes('AI专属'), `${group.name}: AI group missing`);
       }
       for (const [name, first] of BUSINESS_DEFAULTS) {
         const group = output['proxy-groups'].find((item) => item.name === name);
         assert.ok(group, `missing business group ${name}`);
         assert.equal(group.proxies[0], first, `${name} default`);
       }
-      const manualAiGroup = output['proxy-groups'].find((group) => group.name === 'AI专属（手动）');
+      const manualAiGroup = output['proxy-groups'].find((group) => group.name === 'AI专属(手动)');
       assert.ok(manualAiGroup);
       assert.equal(manualAiGroup.type, 'select');
       assert.deepEqual(Array.from(manualAiGroup.proxies), ['JMS US 01', 'JMS Home 02']);
       for (const group of output['proxy-groups'].filter((item) => BUSINESS_DEFAULTS.some(([name]) => name === item.name))) {
         assert.ok(group.proxies.includes('AI专属'), `${group.name}: Smart AI candidate missing`);
-        assert.ok(group.proxies.includes('AI专属（手动）'), `${group.name}: manual AI candidate missing`);
+        assert.ok(group.proxies.includes('AI专属(手动)'), `${group.name}: manual AI candidate missing`);
       }
       assert.deepEqual(output.rules.filter((rule) => rule.endsWith(',🧠 Anthropic 服务')), ANTHROPIC_RULES);
       const firstAnthropicRule = output.rules.indexOf(ANTHROPIC_RULES[0]);
@@ -141,14 +141,18 @@ for (const target of TARGETS) {
     }
   });
 
-  test(`${target.file}: merged JMS nodes create an isolated AI group without a Sub-Store template`, () => {
+  test(`${target.file}: an explicit five-node pool includes Hysteria2 without a JMS name`, () => {
     const run = load(target.file);
     const input = fixture();
-    const jmsNames = ['JMS LA c33s2', 'JMS LA c33s3', 'JMS LA c33s4', 'JMS LA c33s5'];
+    const aiNames = ['JMS LA c33s2', 'JMS LA c33s3', 'JMS LA c33s4', 'JMS LA c33s5', 'NY-HY2-Example'];
     input.proxies = input.proxies.filter((item) => !item.name.startsWith('JMS'));
-    input.proxies.push(...jmsNames.map((name) => proxy(name, true)));
-    // These are the ordinary groups returned by a merged subscription, not an AI pool.
+    input.proxies.push(...aiNames.slice(0, 4).map((name) => proxy(name, true)), {
+      name: aiNames[4], type: 'hysteria2', server: '2001:db8::1', port: 8443,
+      password: 'fixture-only', sni: 'tls.example.invalid', 'skip-cert-verify': true, udp: true,
+    });
+    // The explicit pool must survive replacement of the other subscription groups.
     input['proxy-groups'].push(
+      { name: 'AI专属', type: 'select', proxies: aiNames.slice() },
       { name: '🚀 节点选择', type: 'select', proxies: ['🚀 手动切换', 'DIRECT'] },
       { name: '🚀 手动切换', type: 'select', proxies: input.proxies.map((item) => item.name) },
       { name: '💬 AI 服务', type: 'select', proxies: ['🚀 节点选择', 'DIRECT'] },
@@ -163,7 +167,7 @@ for (const target of TARGETS) {
       const aiGroups = output['proxy-groups'].filter((group) => group.name === 'AI专属');
       assert.equal(aiGroups.length, 1);
       assert.equal(aiGroups[0].type, target.regionType);
-      assert.deepEqual(Array.from(aiGroups[0].proxies), jmsNames);
+      assert.deepEqual(Array.from(aiGroups[0].proxies), aiNames);
       const expectedAiDisplayOrder = [
         '🤖 AI 服务',
         '✨ Gemini 服务',
@@ -173,7 +177,7 @@ for (const target of TARGETS) {
         '🌍 全球节点（AI排除港台澳俄）',
         '🏡 全球家宽（AI排除港台澳俄）',
         'AI专属',
-        'AI专属（手动）',
+        'AI专属(手动)',
       ].filter((name) => output['proxy-groups'].some((group) => group.name === name));
       assert.equal(
         output['proxy-groups']
@@ -184,19 +188,20 @@ for (const target of TARGETS) {
         'AI-related groups stay together in the convenient display order',
       );
       for (const group of output['proxy-groups']) {
-        if (group.name !== 'AI专属' && group.name !== 'AI专属（手动）') {
-          for (const name of jmsNames) assert.ok(!group.proxies.includes(name), `${group.name}: JMS node leaked`);
+        if (group.name !== 'AI专属' && group.name !== 'AI专属(手动)') {
+          for (const name of aiNames) assert.ok(!group.proxies.includes(name), `${group.name}: AI-exclusive node leaked`);
         }
       }
       for (const [name, first] of BUSINESS_DEFAULTS) {
         const group = output['proxy-groups'].find((item) => item.name === name);
         assert.equal(group.proxies[0], first, `${name} default`);
         assert.ok(group.proxies.includes('AI专属'), `${name}: AI candidate missing`);
-        assert.ok(group.proxies.includes('AI专属（手动）'), `${name}: manual AI candidate missing`);
+        assert.ok(group.proxies.includes('AI专属(手动)'), `${name}: manual AI candidate missing`);
       }
-      const manualAiGroup = output['proxy-groups'].find((group) => group.name === 'AI专属（手动）');
+      const manualAiGroup = output['proxy-groups'].find((group) => group.name === 'AI专属(手动)');
       assert.equal(manualAiGroup.type, 'select');
-      assert.deepEqual(Array.from(manualAiGroup.proxies), jmsNames);
+      assert.deepEqual(Array.from(manualAiGroup.proxies), aiNames);
+      assert.equal(output.proxies.find((item) => item.name === aiNames[4]).type, 'hysteria2');
       if (target.file.startsWith('Mihomo内核系/FlClash/')) {
         assert.equal(output.rules, rulesRef);
         assert.equal(output['proxy-groups'], groupsRef);
@@ -204,7 +209,7 @@ for (const target of TARGETS) {
     }
   });
 
-  test(`${target.file}: automatic JMS matching uses name boundaries and ignores non-selectable nodes`, () => {
+  test(`${target.file}: JMS node names never create an AI pool without the explicit group`, () => {
     const run = load(target.file);
     const input = fixture();
     input.proxies = input.proxies.filter((item) => !item.name.startsWith('JMS'));
@@ -215,8 +220,10 @@ for (const target of TARGETS) {
       { name: 'JMS Direct', type: 'direct' }, { name: 'JMS Reject', type: 'reject' });
     const output = run(input);
     assertValidGroups(output);
-    const aiGroup = output['proxy-groups'].find((group) => group.name === 'AI专属');
-    assert.deepEqual(Array.from(aiGroup.proxies), names);
+    assert.ok(!output['proxy-groups'].some((group) => group.name === 'AI专属'));
+    assert.ok(!output['proxy-groups'].some((group) => group.name === 'AI专属(手动)'));
+    const globalGroup = output['proxy-groups'].find((group) => group.name === '🌍 全球节点');
+    for (const name of names) assert.ok(globalGroup.proxies.includes(name), `${name} stays in the ordinary pool`);
     assert.ok(!output.proxies.some((item) => item.name === 'JMS 剩余流量'));
   });
 
@@ -232,24 +239,30 @@ for (const target of TARGETS) {
     }
   });
 
-  test(`${target.file}: subscriptions without JMS and invalid explicit AI groups keep their existing behavior`, () => {
+  test(`${target.file}: missing, empty, duplicate, and invalid explicit pools never fall back to JMS names`, () => {
     const run = load(target.file);
     const cases = [
       fixture(),
+      fixture([]),
       fixture(['missing node', 'DIRECT', null]),
       fixture(['JMS US 01']),
+      fixture(['JMS US 01']),
+      fixture(['JMS US 01']),
+      fixture(['JMS US 01']),
     ];
-    cases[0].proxies = cases[0].proxies.filter((item) => !item.name.startsWith('JMS'));
-    cases[2]['proxy-groups'].push({ name: 'AI专属', type: 'url-test', proxies: ['JMS Home 02'] });
+    cases[3]['proxy-groups'].push({ name: 'AI专属', type: 'select', proxies: ['JMS Home 02'] });
+    cases[4]['proxy-groups'][0].type = 'load-balance';
+    cases[5]['proxy-groups'][0].name = 'AI专属(手动)';
+    cases[6]['proxy-groups'][0].name = 'AI专属 ';
     for (const input of cases) {
       const output = run(input);
       assertValidGroups(output);
       assert.ok(!output['proxy-groups'].some((group) => group.name === 'AI专属'));
-      assert.ok(!output['proxy-groups'].some((group) => group.name === 'AI专属（手动）'));
+      assert.ok(!output['proxy-groups'].some((group) => group.name === 'AI专属(手动)'));
       const anthropic = output['proxy-groups'].find((group) => group.name === '🧠 Anthropic 服务');
       assert.ok(anthropic);
       assert.notEqual(anthropic.proxies[0], 'AI专属');
-      assert.notEqual(anthropic.proxies[0], 'AI专属（手动）');
+      assert.notEqual(anthropic.proxies[0], 'AI专属(手动)');
       assert.deepEqual(output.rules.filter((rule) => rule.endsWith(',🧠 Anthropic 服务')), ANTHROPIC_RULES);
       assert.ok(output['proxy-groups'].some((group) => group.name === '🌍 全球节点'));
       assert.equal(output['proxy-groups'].find((group) => group.name === '🧑‍💼 会议协作').proxies[0], 'DIRECT');
@@ -258,18 +271,20 @@ for (const target of TARGETS) {
   });
 }
 
-test('Cloudflare Sub-Store template creates AI专属 from a delimited JMS node-name match', () => {
+test('Cloudflare Sub-Store template provides only an explicit AI node list', () => {
   const templatePath = path.join(ROOT, 'SubStore/templates/scki-jms-ai-mihomo.json');
   const template = JSON.parse(fs.readFileSync(templatePath, 'utf8'));
   assert.equal(template.target, 'mihomo');
   const aiGroup = template.config.proxyGroups.find((group) => group.name === 'AI专属');
   assert.ok(aiGroup);
-  assert.equal(aiGroup.type, 'url-test');
-  assert.equal(aiGroup.proxies, undefined, 'node names must be expanded from the filter at subscription time');
-  assert.equal(aiGroup.filter, '(?i)(^|[^a-z0-9])JMS([^a-z0-9]|$)');
-  const matcher = new RegExp(aiGroup.filter.replace(/^\(\?i\)/, ''), 'i');
-  assert.ok(matcher.test('JMS Tokyo 01'));
-  assert.ok(matcher.test('HK-JMS-Tokyo'));
-  assert.ok(!matcher.test('ADJMSProxy'));
-  assert.ok(!matcher.test('JMSProxy Tokyo'));
+  assert.equal(aiGroup.type, 'select');
+  assert.equal(aiGroup.filter, undefined, 'membership must never be inferred from a node name');
+  assert.deepEqual(aiGroup.proxies, ['AI Node 01', 'AI Node 02']);
+  const input = fixture(aiGroup.proxies);
+  input.proxies.push(...aiGroup.proxies.map((name) => proxy(name)));
+  for (const target of TARGETS) {
+    const output = load(target.file)(structuredClone(input));
+    assertValidGroups(output);
+    assert.deepEqual(Array.from(output['proxy-groups'].find((group) => group.name === 'AI专属').proxies), aiGroup.proxies);
+  }
 });

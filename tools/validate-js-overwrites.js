@@ -130,7 +130,7 @@ const SMART_AI_GEMINI_GROUP_ORDER = [
   '🌍 全球节点（AI排除港台澳俄）',
   '🏡 全球家宽（AI排除港台澳俄）',
   'AI专属',
-  'AI专属（手动）',
+  'AI专属(手动)',
   ...BIZ_GROUPS.filter((name) => !AI_PRIORITY_GROUPS.has(name)),
   ...SMART_GROUPS.slice(1).filter((name) => !OPTIONAL_DISPLAY_GROUPS.has(name)),
 ];
@@ -282,7 +282,7 @@ const GROUP_MEMBER_CASES = [
 
 const GROUP_DEFAULT_CASES = [
   { group: '🤖 AI 服务', first: 'AI专属' },
-  { group: '🧠 Anthropic 服务', first: 'AI专属（手动）' },
+  { group: '🧠 Anthropic 服务', first: 'AI专属(手动)' },
   { group: '✨ Gemini 服务', first: 'AI专属' },
   { group: '💰 加密货币', first: '🇭🇰 香港节点' },
   { group: '🏦 金融支付', first: 'DIRECT' },
@@ -712,11 +712,11 @@ function validateGroups(target, output, record) {
   for (const scenario of GROUP_DEFAULT_CASES) {
     const group = groupsByName.get(scenario.group);
     if (!group) continue;
-    const hasManualAiGroup = groupsByName.has('AI专属（手动）');
-    const aiExclusiveNames = new Set(['AI专属', 'AI专属（手动）']);
+    const hasManualAiGroup = groupsByName.has('AI专属(手动)');
+    const aiExclusiveNames = new Set(['AI专属', 'AI专属(手动)']);
     const expectedFirst = (
       (scenario.first === 'AI专属' && !hasSubscriptionAiGroup)
-      || (scenario.first === 'AI专属（手动）' && !hasManualAiGroup)
+      || (scenario.first === 'AI专属(手动)' && !hasManualAiGroup)
     )
       ? (group.proxies || []).find((member) => !aiExclusiveNames.has(member))
       : scenario.first;
@@ -726,12 +726,12 @@ function validateGroups(target, output, record) {
   if (hasSubscriptionAiGroup) {
     for (const group of groups.filter((item) => BIZ_GROUPS.includes(item.name))) {
       record.expect((group.proxies || []).includes('AI专属'), `${group.name} offers the shared AI-exclusive group`);
-      record.expect((group.proxies || []).includes('AI专属（手动）'), `${group.name} offers the manual AI-exclusive group`);
+      record.expect((group.proxies || []).includes('AI专属(手动)'), `${group.name} offers the manual AI-exclusive group`);
     }
     const aiGroup = groupsByName.get('AI专属');
     record.expectEqual(aiGroup.type, target.regionType, `AI-exclusive group uses ${target.regionType}`);
     record.expect((aiGroup.proxies || []).includes('JMS AI Node 01'), 'AI-exclusive group preserves the Sub-Store JMS node pool');
-    const manualAiGroup = groupsByName.get('AI专属（手动）');
+    const manualAiGroup = groupsByName.get('AI专属(手动)');
     record.expectEqual(manualAiGroup.type, 'select', 'manual AI-exclusive group is a select group');
     record.expectArrayEqual(manualAiGroup.proxies || [], aiGroup.proxies || [], 'manual AI-exclusive group preserves the exact AI node pool');
     for (const name of ['JMS AI Node 01', 'JMS AI Home 02']) {
@@ -743,7 +743,7 @@ function validateGroups(target, output, record) {
 
   const anthropic = groupsByName.get('🧠 Anthropic 服务');
   if (anthropic) {
-    record.expectEqual((anthropic.proxies || [])[0], hasSubscriptionAiGroup ? 'AI专属（手动）' : (anthropic.proxies || [])[0], 'Anthropic defaults to the manual AI-exclusive group when available');
+    record.expectEqual((anthropic.proxies || [])[0], hasSubscriptionAiGroup ? 'AI专属(手动)' : (anthropic.proxies || [])[0], 'Anthropic defaults to the manual AI-exclusive group when available');
     record.expectEqual((anthropic.proxies || [])[1], hasSubscriptionAiGroup ? 'AI专属' : (anthropic.proxies || [])[1], 'Anthropic keeps the Smart/url-test AI group as its second AI candidate when available');
   }
 

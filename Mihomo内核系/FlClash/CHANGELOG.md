@@ -13,6 +13,12 @@
 [![文档中心](../../docs/assets/readme/nav-docs.svg)](../../docs/README.md) [返回 README](../../README.md) · [仓库文档中心](../../docs/README.md)
 
 
+## v6.0.21-flclash.29 (2026-12-01)
+
+- 同步 Clash Party：AI 专属池仅读取订阅中名为 `AI专属` 的显式组，不再按 `JMS` 节点名称收集；缺失、空组或无效组不生成专属组。
+- 同一成员池生成 `url-test` 自动组和 `select` 类型的 `AI专属(手动)`，保持 QuickJS 数组引用和业务组默认项。
+- 已核对 FlClash 官方内核分支的 outbound group 解析器，仍不支持 `smart`，继续维护现有 `url-test` 入口。
+
 ## v6.0.21-flclash.28 (2026-11-06)
 
 - 合并上游 `v6.0.21` 规则与运行时更新，恢复个人规则快照引用；保留 Gemini / Anthropic 覆写、AI 专属节点池和业务组默认项。
