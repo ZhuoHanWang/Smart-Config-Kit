@@ -13,6 +13,13 @@
 [![文档中心](../../docs/assets/readme/nav-docs.svg)](../../docs/README.md) [返回 README](../../README.md) · [仓库文档中心](../../docs/README.md)
 
 
+## v6.0.21-flclash.31 (2026-12-02)
+
+- 默认开启 `ipv6: true` 与 `dns.ipv6: true`，Fake-IP 与 redir-host 均启用 AAAA，沿用 `fake-ip-range6: fc00::/18`，与 Clash Party 双栈策略一致。
+- App 核心/进阶配置与 Android VPN IPv6 需分别开启；关闭 DNS 二次覆写。保留节点服务器地址及其 IP 版本设置，IPv6 Fake-IP 不要求节点传输使用 IPv6。
+- 核对[官方内核双栈拨号](https://github.com/chen08209/Clash.Meta/blob/FlClash/component/dialer/dialer.go#L40-L74)与 [IPv6 Fake-IP 配置解析](https://github.com/chen08209/Clash.Meta/blob/FlClash/config/config.go#L1681-L1685)；[代理组解析器](https://github.com/chen08209/Clash.Meta/blob/FlClash/adapter/outboundgroup/parser.go)仍不支持 `smart`，继续使用 `url-test`。
+- 验证覆盖原订阅 IPv6 缺省/关闭/开启、两种 DNS 模式、重复执行及 TUN 严格路由保留。
+
 ## v6.0.21-flclash.30 (2026-12-02)
 
 - 同步 `fake-ip-range6: fc00::/18`，供客户端明确开启内核与 DNS IPv6 后使用；保留现有顶层 IPv6 与 DNS IPv6 默认关闭的策略，TUN 与端口仍由 App 管理。

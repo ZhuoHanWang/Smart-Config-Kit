@@ -138,7 +138,7 @@ node tools/configure.js --settings '.../settings.json' --output-dir '.../全新�
 
 - 开启 VPN，运行模式选「规则」；DNS 劫持开启，路由模式使用配置。
 - VPN 下的「系统代理」关闭：它额外发布 HTTP 代理，关闭它不会关闭 TUN。
-- VPN IPv6 与核心/进阶配置 IPv6 **分别关闭**；只关一个位置不够。
+- 核心/进阶配置 IPv6 与 Android VPN IPv6 **均开启**；两者分别控制内核双栈与 VPN 路由，需单独核对。
 - DNS 覆写与「追加系统 DNS」都关闭；后者是独立开关，开启仍会追加 system://。
 
 需要整个应用绕过 VPN 时使用应用访问控制排除名单；被排除应用的连接和 DNS 不受脚本控制。两种模式如下：
@@ -210,14 +210,16 @@ FlClash 会在 JS 后应用 App patch。0.9.x 的 DNS/NTP 与桌面 TUN 按选�
 
 检查最终送入核心的配置，而不是只看 UI 中保存的 DNS 表单：
 
-- 顶层 `ipv6: false`；`dns.enable: true`；`dns.ipv6: false`；`dns.prefer-h3: false`。
-- 脚本同步配置 `fake-ip-range6: fc00::/18`，默认 IPv6 关闭时不使用；仅在 App 后续同时开启内核与 DNS IPv6 时启用 IPv6 Fake-IP。Android 的 VPN IPv6 开关需单独核对。
+- 顶层 `ipv6: true`；`dns.enable: true`；`dns.ipv6: true`；`dns.prefer-h3: false`。
+- Fake-IP 使用 `fake-ip-range6: fc00::/18`，Fake-IP 与 redir-host 均开启 AAAA；使用支持 IPv6 Fake-IP 的内核。Android 的 VPN IPv6 开关需单独核对。
 - `dns.respect-rules: true`，且 `proxy-server-nameserver` 非空。
 - `nameserver-policy` 同时包含 `geosite:cn` 与 `geosite:geolocation-!cn`；有私有节点时保留脚本生成的精确 `proxy-server-nameserver-policy`。
 - `direct-nameserver` 保持国内 DoH；不要为了 DNS 检测页面把国内 APP 的解析全部搬到海外。
 - `nameserver` 不含应用层追加的 `system://`；顶层 hosts 的同名 UI 覆写也应检查，不能只看 DNS 开关。
 
 UI 保存的旧值不能证明当前生效状态；合并顺序与版本边界见[官方源码核对](REFERENCE-flclash.md)。
+
+IPv6 Fake-IP 是本地虚拟地址，不代表节点使用 IPv6 出口。脚本保留节点原有的服务器地址和 IP 版本设置，IPv4 节点通常仍可使用；[官方内核的普通 TCP 双栈拨号](https://github.com/chen08209/Clash.Meta/blob/FlClash/component/dialer/dialer.go#L40-L74)支持并发尝试或回退，但不能保证每种协议和 UDP 路径都有同样的回退行为。节点仅配置 IPv6、本地 IPv6 不通，或访问 IPv6 目标而节点出口不支持时，仍可能连接失败。
 
 ### DNS 检测出现 China server 是否就是泄漏？
 
@@ -233,7 +235,7 @@ UI 保存的旧值不能证明当前生效状态；合并顺序与版本边界�
 
 ### 国内 APP 无法联网时的最短排查
 
-1. 关闭 DNS 覆写、“追加系统 DNS”与 VPN“系统代理”；分别关闭 VPN IPv6 和核心/进阶配置 IPv6（`vpnProps.ipv6`、`patchClashConfig.ipv6`）。保留原应用访问控制名单，重启 VPN 和 APP。
+1. 关闭 DNS 覆写、“追加系统 DNS”与 VPN“系统代理”；核对 VPN IPv6 和核心/进阶配置 IPv6（`vpnProps.ipv6`、`patchClashConfig.ipv6`）均开启。保留原应用访问控制名单，重启 VPN 和 APP；若问题只在开启 IPv6 后出现，临时同时关闭两个 IPv6 开关作对照。
 2. 对仍进入 VPN 的 APP，检查「国内网站」「国内流媒体」「国内游戏」是否选择 `DIRECT`。人在境外时保存的选组不会因为回国自动重置。
 3. 记录一次失败操作的具体时间、域名、规则、出站和错误；FlClash 自身 `checkIp` 的 502 只是出口信息服务错误，不能证明其他 APP 或所有节点不可用。
 4. 仅当失败业务域名明确命中广告拦截时，才临时将广告组切到 `DIRECT` 做对照，随后恢复。不要长期关闭全部广告规则，也不要对整个 APP 的域名族做无证据白名单。

@@ -80,7 +80,7 @@ Android 的 VPN、HTTP 代理、应用访问控制和“允许应用绕过 VPN�
 
 v0.8.96 [Android VPN 页面](https://github.com/chen08209/FlClash/blob/v0.8.96/lib/views/config/network.dart#L70-L88) 的名称是“系统代理”，不是“仅代理”。它附加 HTTP proxy，但 TUN 仍会建立并运行；不要把它解释成关闭 VPN 的 HTTP-only 模式。
 
-顶层 `ipv6`、`dns.ipv6` 与 Android VPN `ipv6` 是三个配置位置。App patch 会在脚本后重新写入顶层 IPv6；DNS 覆写开启时又会覆盖 DNS 的 IPv6/PreferH3。脚本单独设置 false 不等于最终关闭；应用层也要明确关闭。
+顶层 `ipv6`、`dns.ipv6` 与 Android VPN `ipv6` 是三个配置位置。App patch 会在脚本后重新写入顶层 IPv6；DNS 覆写开启时又会覆盖 DNS 的 IPv6/PreferH3。当前脚本默认开启内核与 DNS IPv6，App 的核心/进阶配置与 Android VPN IPv6 也需开启；保留脚本 DNS 时关闭二次 DNS 覆写，并以最终配置为准。
 
 官方依据：[VpnService.kt](https://github.com/chen08209/FlClash/blob/v0.8.96/android/service/src/main/java/com/follow/clash/service/VpnService.kt#L109-L146)、[应用排除](https://github.com/chen08209/FlClash/blob/v0.8.96/android/service/src/main/java/com/follow/clash/service/VpnService.kt#L200-L209)、[Android setHttpProxy](https://developer.android.com/reference/android/net/VpnService.Builder#setHttpProxy(android.net.ProxyInfo))。Android 明确提醒 HTTP 代理与 split tunnel 组合可能影响联网；它是风险说明，不能代替某个 APP 的实测连接证据。
 

@@ -1,5 +1,5 @@
 // FlClash 覆写脚本 — 标准 Mihomo 内核动态分流版
-// 版本：v6.0.21-flclash.30 (2026-12-02)
+// 版本：v6.0.21-flclash.31 (2026-12-02)
 // 架构：24 url-test 区域组 + 2 AI 排除组 + 35 业务策略组 + 可选 AI专属组 + 149 fused providers；另含 Gemini overlay
 // 规则源：rulesets/source/routing-graph.js v6.0.21（区域组为 url-test；Smart 版使用 Smart + LightGBM）
 // 变体：保留个人 Gemini/AI 业务组；AI专属池仅读取订阅中的同名显式组
@@ -28,7 +28,7 @@
 // === 脚本导入后的应用层设置（FlClash UI 内操作） ===
 //   1. 关闭「DNS 覆写」和「追加系统 DNS」，保留本脚本 DNS；不要另粘贴 UI DNS。
 //   2. Android 开启 VPN、关闭 VPN「系统代理」；应用访问控制与 HTTP 代理不要混用。
-//   3. IPv6 需在 App UI 同时关闭；GeoX 可保留客户端默认，不强制改 CDN。
+//   3. 核心/进阶配置 IPv6 与 Android VPN IPv6 均开启；GeoX 可保留客户端默认，不强制改 CDN。
 //   原因、最终配置检查和分应用排障见 Mihomo内核系/FlClash/README.md。
 //
 // === 与 CMFA YAML 的选择 ===
@@ -39,7 +39,7 @@
 //  版本常量
 // ================================================================
 
-const VERSION = 'v6.0.21-flclash.30'
+const VERSION = 'v6.0.21-flclash.31'
 
 // 受信任的本地订阅适配模式：off | policy | adaptive | hosts-only。
 // 不从机场订阅读取；默认 adaptive 不变；hosts-only 仅显式导入活动节点精确 IP hosts。
@@ -1458,8 +1458,8 @@ function overwriteGeneral(config, nodeDnsHints) {
   config['unified-delay'] = true
   config['tcp-concurrent'] = true
   config['find-process-mode'] = 'strict'
-  // v6.0.9-flclash.2: 顶层 ipv6 与 dns.ipv6 是两套开关；移动端只关 DNS AAAA 仍可能让内核接收 IPv6 流量。
-  config.ipv6 = false
+  // 默认开启内核 IPv6；App 后续 patch 与 Android VPN IPv6 仍需在 UI 分别开启。
+  config.ipv6 = true
   config['keep-alive-idle'] = 30
   config['keep-alive-interval'] = 15
   // FlClash: 端口/TUN/GeoX 由 App UI 管理，脚本不覆写。
@@ -1471,8 +1471,8 @@ function overwriteGeneral(config, nodeDnsHints) {
   if (!config.dns.listen) config.dns.listen = '0.0.0.0:1053'
   if (!config.dns['enhanced-mode']) config.dns['enhanced-mode'] = 'fake-ip'
   config.dns['fake-ip-range'] = '198.18.0.1/16'
-  config.dns.ipv6 = false
-  // 同步双栈地址池；默认 IPv6 仍关闭，只有 App 后续同时开启内核和 DNS IPv6 才使用。
+  // 所有 DNS 模式开启 AAAA；Fake-IP 的 IPv6 虚拟地址不强制节点使用 IPv6。
+  config.dns.ipv6 = true
   config.dns['fake-ip-range6'] = 'fc00::/18'
   config.dns['prefer-h3'] = false
   config.dns['respect-rules'] = true
