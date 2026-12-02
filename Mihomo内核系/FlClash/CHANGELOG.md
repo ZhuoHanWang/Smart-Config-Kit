@@ -13,6 +13,11 @@
 [![文档中心](../../docs/assets/readme/nav-docs.svg)](../../docs/README.md) [返回 README](../../README.md) · [仓库文档中心](../../docs/README.md)
 
 
+## v6.0.21-flclash.30 (2026-12-02)
+
+- 同步 `fake-ip-range6: fc00::/18`，供客户端明确开启内核与 DNS IPv6 后使用；保留现有顶层 IPv6 与 DNS IPv6 默认关闭的策略，TUN 与端口仍由 App 管理。
+- 已核对 [FlClash 官方内核配置解析](https://github.com/chen08209/Clash.Meta/blob/FlClash/config/config.go)支持 IPv6 Fake-IP 池；[代理组解析器](https://github.com/chen08209/Clash.Meta/blob/FlClash/adapter/outboundgroup/parser.go)仍不支持 `smart`，继续维护 `url-test` 入口。
+
 ## v6.0.21-flclash.29 (2026-12-01)
 
 - 同步 Clash Party：AI 专属池仅读取订阅中名为 `AI专属` 的显式组，不再按 `JMS` 节点名称收集；缺失、空组或无效组不生成专属组。

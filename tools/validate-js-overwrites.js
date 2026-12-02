@@ -888,12 +888,15 @@ function validateRulesAndProviders(output, record, target) {
   }
 }
 
-function validateGeneral(output, record) {
+function validateGeneral(target, output, record) {
+  record.expectEqual(output.ipv6, target.id !== 'flclash', 'Core IPv6 follows the client policy');
   record.expect(output.dns && typeof output.dns === 'object', 'DNS object exists after overwrite');
   record.expectEqual(output.dns.enable, true, 'DNS is explicitly enabled');
   record.expectEqual(output.dns.listen, '0.0.0.0:1053', 'DNS listener is explicit for UI overwrite clients');
   record.expectEqual(output.dns['enhanced-mode'], 'fake-ip', 'DNS enhanced-mode defaults to fake-ip');
   record.expectEqual(output.dns['fake-ip-range'], '198.18.0.1/16', 'DNS fake-ip range is explicit');
+  record.expectEqual(output.dns.ipv6, target.id !== 'flclash', 'Fake-IP DNS IPv6 follows the client policy');
+  record.expectEqual(output.dns['fake-ip-range6'], 'fc00::/18', 'DNS has the IPv6 Fake-IP pool needed by dual-stack TUN');
   record.expectEqual(output.dns['fake-ip-filter-mode'], 'blacklist', 'DNS fake-ip filter stays in blacklist mode');
   record.expectEqual(output.dns['prefer-h3'], false, 'DNS prefer-h3 stays disabled when respect-rules is enabled');
   record.expectEqual(output.dns['respect-rules'], true, 'DNS resolver connections respect route rules');
@@ -1257,6 +1260,32 @@ function validateFlClashGeneral(output, record) {
   record.expectEqual(output.ipv6, false, 'FlClash disables top-level IPv6 to match the DNS IPv6 policy');
 }
 
+function validateDnsIpv6Boundary(target, api, record) {
+  for (const sourceIpv6 of [undefined, false, true]) {
+    for (const enhancedMode of ['fake-ip', 'redir-host']) {
+      const fixture = makeFixtureConfig();
+      if (sourceIpv6 !== undefined) fixture.ipv6 = sourceIpv6;
+      fixture.dns.ipv6 = false;
+      fixture.dns['enhanced-mode'] = enhancedMode;
+      fixture.dns['fake-ip-range6'] = 'fd00::/64';
+      fixture.tun.enable = true;
+      fixture.tun['strict-route'] = true;
+      const output = api.main(fixture);
+      const label = `${enhancedMode}, source IPv6=${sourceIpv6}`;
+      record.expectEqual(output.dns.ipv6, target.id !== 'flclash', `${label}: DNS IPv6 follows the client policy in every DNS mode`);
+      record.expectEqual(output.dns['fake-ip-range6'], 'fc00::/18', `${label}: repository owns the IPv6 Fake-IP pool`);
+      record.expectEqual(output.ipv6, target.id !== 'flclash', `${label}: script sets core IPv6 before the client merges UI settings`);
+      record.expectEqual(output.tun.enable, true, `${label}: TUN remains enabled`);
+      record.expectEqual(output.tun['strict-route'], true, `${label}: strict routing remains enabled`);
+      const firstDnsIpv6 = output.dns.ipv6;
+      const repeated = api.main(output);
+      record.expectEqual(repeated.ipv6, target.id !== 'flclash', `${label}: repeated overwrite preserves core IPv6`);
+      record.expectEqual(repeated.dns.ipv6, firstDnsIpv6, `${label}: repeated overwrite preserves DNS IPv6`);
+      record.expectEqual(repeated.dns['fake-ip-range6'], 'fc00::/18', `${label}: repeated overwrite preserves the IPv6 pool`);
+    }
+  }
+}
+
 function runTarget(target, options) {
   const record = makeRecorder(target);
   const { exports: api, logs, source } = loadOverwrite(target);
@@ -1283,9 +1312,10 @@ function runTarget(target, options) {
     validateFlClashRefs(target, config, refs, record);
     validateGroups(target, output, record);
     validateRulesAndProviders(output, record, target);
-    validateGeneral(output, record);
+    validateGeneral(target, output, record);
     validateClashPartyDnsGuardBoundary(target, logs, record);
     validateFakeIpFilterInheritance(api, record);
+    validateDnsIpv6Boundary(target, api, record);
     if (target.id === 'flclash') validateFlClashGeneral(output, record);
 
     const nodeDnsFixture = makeNodeDnsHintFixture();

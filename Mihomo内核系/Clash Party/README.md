@@ -126,6 +126,8 @@ Smart 与 Normal 二选一，按所用内核选择；两者均为 JS 覆写脚�
 
 脚本已生成节点、组、规则、DNS 与嗅探，通常关闭客户端的二次 DNS 覆写。若使用 UI Mixin，保留私有节点的精确 policy 并检查最终配置；手动补充 YAML 见[进阶与参考](#reference)。
 
+脚本默认设置 `ipv6: true` 和 `dns.ipv6: true`，Fake-IP 与 redir-host 均开启 AAAA 解析。Fake-IP 使用 `fake-ip-range6: fc00::/18`，需使用支持 IPv6 Fake-IP 的内核。Clash Party 会在 JS 后合并界面设置，因此客户端内核 IPv6 也需保持开启；通常关闭客户端二次 DNS 覆写，由脚本管理 DNS。TUN 可以保留严格路由，IPv6 虚拟地址仍交给内核按原规则处理；若在客户端关闭内核 IPv6，Mihomo 会停用 IPv6 Fake-IP 池。字段说明见 [Mihomo 全局 IPv6](https://wiki.metacubex.one/config/general/#ipv6) 与 [DNS 文档](https://wiki.metacubex.one/config/dns/)。
+
 切换到已关联的订阅并连接。首次规则与模型下载受网络影响，先等待加载完成，再检查日志。
 
 

@@ -1,5 +1,5 @@
 // FlClash 覆写脚本 — 标准 Mihomo 内核动态分流版
-// 版本：v6.0.21-flclash.29 (2026-12-01)
+// 版本：v6.0.21-flclash.30 (2026-12-02)
 // 架构：24 url-test 区域组 + 2 AI 排除组 + 35 业务策略组 + 可选 AI专属组 + 149 fused providers；另含 Gemini overlay
 // 规则源：rulesets/source/routing-graph.js v6.0.21（区域组为 url-test；Smart 版使用 Smart + LightGBM）
 // 变体：保留个人 Gemini/AI 业务组；AI专属池仅读取订阅中的同名显式组
@@ -39,7 +39,7 @@
 //  版本常量
 // ================================================================
 
-const VERSION = 'v6.0.21-flclash.29'
+const VERSION = 'v6.0.21-flclash.30'
 
 // 受信任的本地订阅适配模式：off | policy | adaptive | hosts-only。
 // 不从机场订阅读取；默认 adaptive 不变；hosts-only 仅显式导入活动节点精确 IP hosts。
@@ -1472,6 +1472,8 @@ function overwriteGeneral(config, nodeDnsHints) {
   if (!config.dns['enhanced-mode']) config.dns['enhanced-mode'] = 'fake-ip'
   config.dns['fake-ip-range'] = '198.18.0.1/16'
   config.dns.ipv6 = false
+  // 同步双栈地址池；默认 IPv6 仍关闭，只有 App 后续同时开启内核和 DNS IPv6 才使用。
+  config.dns['fake-ip-range6'] = 'fc00::/18'
   config.dns['prefer-h3'] = false
   config.dns['respect-rules'] = true
   config.dns['use-system-hosts'] = false

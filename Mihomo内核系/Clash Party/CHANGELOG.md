@@ -15,6 +15,18 @@
 [![文档中心](../../docs/assets/readme/nav-docs.svg)](../../docs/README.md) [返回 README](../../README.md) · [仓库文档中心](../../docs/README.md)
 
 
+## v6.0.21-dns.30 / v6.0.21-normal.30 (2026-12-02)
+
+- Smart / Normal 显式设置 `ipv6: true` 与 `dns.ipv6: true`，原订阅未设置或关闭 IPv6 时也默认开启；Fake-IP 与 redir-host 均启用 AAAA，Fake-IP 继续使用 `fc00::/18` 虚拟地址池。
+- Clash Party 会在 JS 后合并界面设置，因此仍需保持客户端内核 IPv6 开启；由脚本管理 DNS 时关闭客户端二次 DNS 覆写。
+- 验证覆盖订阅 IPv6 缺省/关闭/开启、两种 DNS 模式与重复执行。字段及合并依据：[Mihomo 全局 IPv6](https://wiki.metacubex.one/config/general/#ipv6)、[Mihomo DNS](https://wiki.metacubex.one/config/dns/)、[Clash Party v2.0.4 合并顺序](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/core/factory.ts#L184-L209)。
+
+## v6.0.21-dns.29 / v6.0.21-normal.29 (2026-12-02)
+
+- Fake-IP 模式启用 `dns.ipv6` 并配置 `fake-ip-range6: fc00::/18`，修复 Windows TUN 严格路由下空 AAAA 响应引发的 DNS 等待；其他 DNS 模式保留原 IPv6 策略。
+- 顶层 IPv6 与 TUN 严格路由继续由客户端管理，不根据 JS 执行前的订阅 `ipv6` 开关关闭地址池。实机临时对照中，系统应用解析从约 11 秒降到 13 毫秒，B 站首页、图片站及强制 IPv6 Fake-IP 连接均正常。
+- 字段依据：[Mihomo DNS](https://wiki.metacubex.one/config/dns/)、[IPv6 配置处理](https://github.com/MetaCubeX/mihomo/blob/Meta/config/config.go)、[Clash Party 合并顺序](https://github.com/mihomo-party-org/clash-party/blob/main/src/main/core/factory.ts)。
+
 ## v6.0.21-dns.28 / v6.0.21-normal.28 (2026-12-01)
 
 - AI 专属池只读取最终订阅中名为 `AI专属` 的显式组，移除按节点名 `JMS` 自动收集的回退；缺失、空组或无效组不生成专属组。

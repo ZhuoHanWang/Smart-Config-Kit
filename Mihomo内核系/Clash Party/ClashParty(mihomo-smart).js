@@ -1,5 +1,5 @@
 // Clash Smart 内核覆写脚本 - SUB-STORE 多机场精细分流版
-// 版本：v6.0.21-dns.28 (2026-12-01)
+// 版本：v6.0.21-dns.30 (2026-12-02)
 // 架构：24 url-test 区域组 + 2 AI 排除组 + 35 业务策略组 + 可选 AI专属组 + 149 fused providers
 // 规则源：rulesets/source/routing-graph.js v6.0.21（区域组为 url-test；Smart 版使用 Smart + LightGBM）
 
@@ -7,7 +7,7 @@
 //  版本常量
 // ================================================================
 
-const VERSION = 'v6.0.21-dns.28'
+const VERSION = 'v6.0.21-dns.30'
 
 // 受信任的本地订阅适配模式：off | policy | adaptive | hosts-only。
 // 不从机场订阅读取；默认 adaptive 不变；hosts-only 仅显式导入活动节点精确 IP hosts。
@@ -1448,6 +1448,8 @@ function logClashPartyDnsGuardBoundary(config) {
 // ================================================================
 
 function overwriteGeneral(config, nodeDnsHints) {
+  // 默认开启内核 IPv6；Clash Party 在 JS 后合并 UI，最终开关仍以客户端设置为准。
+  config.ipv6 = true
   config['unified-delay'] = true
   config['tcp-concurrent'] = true
   config['find-process-mode'] = 'strict'
@@ -1483,7 +1485,10 @@ function overwriteGeneral(config, nodeDnsHints) {
   if (!config.dns.listen) config.dns.listen = '0.0.0.0:1053'
   if (!config.dns['enhanced-mode']) config.dns['enhanced-mode'] = 'fake-ip'
   config.dns['fake-ip-range'] = '198.18.0.1/16'
-  config.dns.ipv6 = false
+  // Windows TUN 严格路由下用虚拟 AAAA 避免空结果引发系统 DNS 重试。
+  // 所有 DNS 模式开启 AAAA；Fake-IP 模式使用下方 IPv6 虚拟地址池。
+  config.dns.ipv6 = true
+  config.dns['fake-ip-range6'] = 'fc00::/18'
   config.dns['prefer-h3'] = false
   config.dns['respect-rules'] = true
   config.dns['use-system-hosts'] = false

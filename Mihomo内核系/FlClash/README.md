@@ -211,6 +211,7 @@ FlClash 会在 JS 后应用 App patch。0.9.x 的 DNS/NTP 与桌面 TUN 按选�
 检查最终送入核心的配置，而不是只看 UI 中保存的 DNS 表单：
 
 - 顶层 `ipv6: false`；`dns.enable: true`；`dns.ipv6: false`；`dns.prefer-h3: false`。
+- 脚本同步配置 `fake-ip-range6: fc00::/18`，默认 IPv6 关闭时不使用；仅在 App 后续同时开启内核与 DNS IPv6 时启用 IPv6 Fake-IP。Android 的 VPN IPv6 开关需单独核对。
 - `dns.respect-rules: true`，且 `proxy-server-nameserver` 非空。
 - `nameserver-policy` 同时包含 `geosite:cn` 与 `geosite:geolocation-!cn`；有私有节点时保留脚本生成的精确 `proxy-server-nameserver-policy`。
 - `direct-nameserver` 保持国内 DoH；不要为了 DNS 检测页面把国内 APP 的解析全部搬到海外。
